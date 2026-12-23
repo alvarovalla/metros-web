@@ -10,32 +10,39 @@
 <link rel="manifest" href="manifest.json">
 <title>Contador de metros</title>
 <style>
- body{margin:0;background:#1F252D;color:#E4E7EB;font-family:-apple-system,system-ui,sans-serif;text-align:center;
+ :root{--fondo:#1F252D;--texto:#E4E7EB;--boton:#3B4552;--activo:#4F7C68;--apagado:#2A313A;--gris:#737C88;--vel:#9DC3D9;--manual:#E5B57C;--letra:-apple-system,system-ui,sans-serif}
+ body{margin:0;background:var(--fondo);color:var(--texto);font-family:var(--letra);text-align:center;
   padding:calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
  main{max-width:480px;margin:auto}
- button{background:#3B4552;color:#E4E7EB;border:0;border-radius:8px;font:600 18px system-ui;padding:12px 4px;touch-action:manipulation}
- button:disabled{background:#2A313A;color:#737C88}
- button.activo{background:#4F7C68;color:#E4E7EB}
+ button{background:var(--boton);color:var(--texto);border:0;border-radius:8px;font:600 18px var(--letra);padding:12px 4px;touch-action:manipulation}
+ button:disabled{background:var(--apagado);color:var(--gris)}
+ button.activo{background:var(--activo);color:var(--texto)}
  .fila{display:flex;gap:8px;margin:8px 0}.fila>button{flex:1}
  .rejilla{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0}
  .ancho{width:100%;margin:4px 0}
  #estado{font-size:19px;min-height:24px;margin:6px 0}
  #numero{font-size:96px;line-height:1.1;font-variant-numeric:tabular-nums}
- #velocidad{font-size:64px;color:#9DC3D9}
- .rotulo{font-size:15px;color:#A9B1BC;margin-top:8px}
- input[type=number]{width:100%;box-sizing:border-box;background:none;color:#E4E7EB;border:0;border-bottom:2px solid #59636F;border-radius:0;text-align:center;font-size:30px}
- input:disabled{color:#737C88}
+ #velocidad{font-size:64px;color:var(--vel)}
+ .rotulo{font-size:15px;color:var(--texto);opacity:.7;margin-top:8px}
+ input[type=number]{width:100%;box-sizing:border-box;background:none;color:var(--texto);border:0;border-bottom:2px solid #59636F;border-radius:0;text-align:center;font-size:30px}
+ input:disabled{color:var(--gris)}
  #boton{width:100%;font-size:36px;padding:44px 0;margin-top:16px}
  [hidden]{display:none!important}
  #ajustes{text-align:left}
  .serie{display:flex;align-items:center;gap:10px;font-size:19px;margin:8px 0}
  .serie label{flex:2}.serie input[type=number]{flex:1;font-size:20px}
  input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
+ input{font-family:var(--letra)}
+ #engranaje{flex:0 0 56px;font-size:24px;padding:6px 0}
+ #apariencia h3{margin:18px 0 6px}
+ #volumen{width:100%}
+ #nuevoNombre{flex:2;min-width:0;background:none;color:var(--texto);border:0;border-bottom:2px solid var(--gris);font-size:20px}
+ .serie>button{padding:6px 14px}
 </style>
 </head>
 <body>
 <main id="principal">
- <div class="fila"><button id="tabGps">GPS</button><button id="tabManual">MANUAL</button></div>
+ <div class="fila"><button id="tabGps">GPS</button><button id="tabManual">MANUAL</button><button id="engranaje" aria-label="Ajustes">⚙</button></div>
  <div id="estado"></div>
  <div id="numero">--</div>
  <div id="panelGps"><div class="rotulo">Velocidad GPS</div><div id="velocidad">-- km/h</div></div>
@@ -61,18 +68,33 @@
  <div id="lista"></div>
  <button class="ancho" id="volver">VOLVER</button>
 </main>
+<main id="apariencia" hidden>
+ <div id="opciones"></div>
+ <h3 id="rotuloVol"></h3>
+ <input type="range" id="volumen" min="10" max="100">
+ <p>El volumen también depende del volumen del iPhone.</p>
+ <button class="ancho" id="probar2">Probar pitido</button>
+ <button class="ancho" id="volver2">VOLVER</button>
+</main>
 <script>
 const SERIES = {
- "Alta velocidad": {100:201,102:201,103:201,104:107,106:202,112:201,114:108,120:107,121:107,130:185,730:186},
- "Cercanías": {446:76,447:76,450:160,451:160,462:45,463:66,464:81,465:99}
+ "Alta velocidad": [["100",201],["102",201],["103",201],["104",107],["106",202],["107",202],["112",201],["114",108],["120",107],["121",107],["130",185],["730",186]],
+ "Larga distancia": [["490",82]],
+ "Media distancia": [["448",79],["449",99],["440/470",81],["592",71],["594",48],["596",25],["598",76],["599",76]],
+ "Cercanías": [["446",76],["447",76],["450",160],["451",160],["452",100],["453C",98],["453L",192],["462",45],["463",66],["464",81],["465",99]],
+ "Ancho métrico (FEVE)": [["2400",32],["2700",35],["2900",18],["3300",35],["3500",36],["3600",35],["3800",36]]
 };
 const POR_DEFECTO = ["130","112","106","121"], MAX_SIN_SENAL = 3;
 const $ = id => document.getElementById(id);
 const leer = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const fabrica = {}; Object.values(SERIES).forEach(g => Object.assign(fabrica, g));
-const visible = c => leer("ver_" + c, POR_DEFECTO.includes(c));
-const largo = c => leer("long_" + c, fabrica[c]);
+const TODAS = Object.values(SERIES).flat(), fabrica = Object.fromEntries(TODAS);
+const PROPIOS = "Mis automotores";
+const propios = () => leer("propios", []);
+const todas = () => TODAS.concat(propios());
+const base = c => Object.fromEntries(todas())[c];
+const visible = c => leer("ver_" + c, POR_DEFECTO.includes(c) || propios().some(x => x[0] === c));
+const largo = c => leer("long_" + c, base(c));
 const entero = id => parseInt($(id).value, 10) || 0;
 const ahora = () => Date.now() / 1000;
 
@@ -96,13 +118,13 @@ function prepararAudio() {
     audio.resume();
   } catch (e) {}
 }
-function tono(frecuencia, dur, retraso = 0) {
+function tono(frecuencia, dur, retraso = 0, vol = 0.5) {
   if (!audio) return;
   audio.resume();
   const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + retraso;
   o.frequency.value = frecuencia;
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.5, t + 0.05);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.05);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
 }
@@ -120,7 +142,7 @@ async function mantenerPantalla() {
 // ---- Series ----
 function pintarSeries() {
   $("series").innerHTML = "";
-  Object.keys(fabrica).filter(visible).forEach(c => {
+  todas().map(x => x[0]).filter(visible).forEach(c => {
     const b = document.createElement("button");
     b.textContent = c; b.dataset.c = c;
     b.onclick = () => { serie = c; mercancias = false; aplicarSerie(); };
@@ -128,7 +150,7 @@ function pintarSeries() {
   });
   if (leer("ver_mercancias", true)) {
     const m = document.createElement("button");
-    m.textContent = "Merc."; m.id = "mercancias"; m.onclick = elegirMercancias;
+    m.textContent = "Tren"; m.id = "mercancias"; m.onclick = elegirMercancias;
     $("series").appendChild(m);
   } else mercancias = false;
   if (serie && !visible(serie)) serie = null;
@@ -148,20 +170,38 @@ function marcar() {
 }
 function pintarAjustes() {
   $("lista").innerHTML = "";
-  for (const [grupo, series] of Object.entries(SERIES)) {
+  for (const [grupo, series] of Object.entries(SERIES).concat([[PROPIOS, propios()]])) {
     $("lista").insertAdjacentHTML("beforeend", "<h3>" + grupo + "</h3>");
-    for (const c of Object.keys(series)) {
+    for (const c of series.map(x => x[0])) {
       const d = document.createElement("div"); d.className = "serie";
       d.innerHTML = '<label><input type="checkbox"> Serie ' + c + '</label><input type="number" inputmode="numeric">';
       const [casilla, metros] = d.querySelectorAll("input");
       casilla.checked = visible(c); metros.value = largo(c);
       casilla.onchange = () => guardar("ver_" + c, casilla.checked);
-      metros.oninput = () => { const m = parseInt(metros.value, 10); guardar("long_" + c, m > 0 ? m : fabrica[c]); };
+      metros.oninput = () => { const m = parseInt(metros.value, 10); guardar("long_" + c, m > 0 ? m : base(c)); };
+      if (grupo === PROPIOS) {
+        const x = document.createElement("button");
+        x.textContent = "✕"; x.setAttribute("aria-label", "Borrar " + c);
+        x.onclick = () => {
+          guardar("propios", propios().filter(p => p[0] !== c));
+          try { localStorage.removeItem("ver_" + c); localStorage.removeItem("long_" + c); } catch (e) {}
+          pintarAjustes();
+        };
+        d.appendChild(x);
+      }
       $("lista").appendChild(d);
     }
   }
   $("lista").insertAdjacentHTML("beforeend",
-    '<h3>Mercancías</h3><div class="serie"><label><input type="checkbox" id="verMerc"> Mercancías (metros a mano)</label></div>');
+    '<div class="serie"><input id="nuevoNombre" maxlength="7" placeholder="Nombre"><input type="number" inputmode="numeric" id="nuevoLargo" placeholder="Metros"></div><button class="ancho" id="anadir">AÑADIR</button>');
+  $("anadir").onclick = () => {
+    const n = $("nuevoNombre").value.replace(/[^\p{L}\p{N} \-\/.]/gu, "").trim(), m = entero("nuevoLargo");
+    if (!n || m <= 0 || n.toLowerCase() === "tren" || todas().some(x => x[0].toLowerCase() === n.toLowerCase()))
+      return alert("Pon un nombre (que no exista) y los metros");
+    guardar("propios", propios().concat([[n, m]])); pintarAjustes();
+  };
+  $("lista").insertAdjacentHTML("beforeend",
+    '<h3>Tren</h3><div class="serie"><label><input type="checkbox" id="verMerc"> Tren (metros a mano)</label></div>');
   $("verMerc").checked = leer("ver_mercancias", true);
   $("verMerc").onchange = () => guardar("ver_mercancias", $("verMerc").checked);
 }
@@ -181,9 +221,9 @@ function iniciar() {
   const l = entero("longitud"), m = entero("margen"), kmh = entero("vmanual");
   if (l <= 0) return aviso("Escribe los metros del tren");
   if (manual && kmh <= 0) return aviso("Escribe la velocidad");
-  guardar("margen", m); if (!mercancias) guardar("longitud", l);
+  guardar("margen2", m); if (!mercancias) guardar("longitud", l);
   cuenta = nuevaCuenta(l + m, ahora(), manual ? kmh / 3.6 : v);
-  $("numero").style.color = manual ? "#E5B57C" : "";
+  $("numero").style.color = manual ? "var(--manual)" : "";
   $("estado").textContent = manual ? "Contando SIN GPS…" : "Contando…";
   $("boton").textContent = "CANCELAR";
   bloquear(true);
@@ -211,7 +251,7 @@ setInterval(() => {
     if (manual) $("tiempo").textContent = "Quedan " + Math.ceil(falta / cuenta.v) + " s";
     if (falta <= 0) {
       parar("LIBRADO"); $("numero").style.color = "#9FCB9F";
-      tono(880, 0.5); // un solo pitido suave
+      pitar(); // un solo pitido suave
     }
   }
 }, 50);
@@ -235,7 +275,7 @@ function escucharGps() {
 }
 
 $("boton").onclick = () => { prepararAudio(); mantenerPantalla(); cuenta ? anular("Cuenta cancelada") : iniciar(); };
-$("probar").onclick = () => { prepararAudio(); tono(880, 0.5); };
+$("probar").onclick = () => { prepararAudio(); pitar(); };
 $("tabGps").onclick = () => cambiarModo(false);
 $("tabManual").onclick = () => cambiarModo(true);
 $("doble").onchange = aplicarSerie;
@@ -248,9 +288,47 @@ document.addEventListener("visibilitychange", () => {
 });
 
 $("longitud").value = leer("longitud", 200);
-$("margen").value = leer("margen", 20);
+$("margen").value = leer("margen2", 0);
 cambiarModo(false); pintarSeries(); escucharGps(); mantenerPantalla();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// ---- Apariencia y sonido ----
+const TEMAS = [["Gris suave","1F252D E4E7EB 3B4552 4F7C68 2A313A 737C88 9DC3D9 E5B57C"],
+ ["Negro noche","000000 C9CED4 22272E 2F5D4B 14171B 5A626C 7FA8C0 C99A62"],
+ ["Claro (día)","F2F4F7 1F252D D5DBE3 9FD1B8 E6E9ED 9AA3AD 1F6F99 A55A12"],
+ ["Azul","12233A E6EEF8 24436B 2E7D8C 1A3050 6C83A3 8FD0F0 F0BE80"]];
+const LETRAS = [["Normal","-apple-system,system-ui,sans-serif"],["Estrecha","'Avenir Next Condensed','Roboto Condensed',sans-serif"],
+ ["Con remates","Georgia,serif"],["Máquina","ui-monospace,Menlo,monospace"]];
+const SONIDOS = [["Suave",880,0.5],["Agudo",1500,0.5],["Grave",440,0.6],["Largo",880,1.5]];
+function pitar() {
+  const s = SONIDOS[leer("sonido", 0)];
+  tono(s[1], s[2], 0, leer("volumen", 60) / 100);
+}
+function aplicarEstilo() {
+  const r = document.documentElement.style, v = TEMAS[leer("tema", 0)][1].split(" ");
+  ["fondo","texto","boton","activo","apagado","gris","vel","manual"].forEach((n, i) => r.setProperty("--" + n, "#" + v[i]));
+  r.setProperty("--letra", LETRAS[leer("letra", 0)][1]);
+  document.querySelector('meta[name="theme-color"]').content = "#" + v[0];
+}
+function pintarApariencia() {
+  $("opciones").innerHTML = "";
+  for (const [titulo, lista, clave] of [["Colores",TEMAS,"tema"],["Tipo de letra",LETRAS,"letra"],["Sonido del pitido",SONIDOS,"sonido"]]) {
+    $("opciones").insertAdjacentHTML("beforeend", "<h3>" + titulo + "</h3>");
+    lista.forEach((o, i) => {
+      const b = document.createElement("button");
+      b.className = "ancho" + (leer(clave, 0) === i ? " activo" : ""); b.textContent = o[0];
+      b.onclick = () => { guardar(clave, i); aplicarEstilo(); pintarApariencia(); if (clave === "sonido") { prepararAudio(); pitar(); } };
+      $("opciones").appendChild(b);
+    });
+  }
+  $("volumen").value = leer("volumen", 60);
+  $("rotuloVol").textContent = "Volumen del pitido: " + $("volumen").value + " %";
+}
+$("engranaje").onclick = () => { pintarApariencia(); $("principal").hidden = true; $("apariencia").hidden = false; };
+$("volver2").onclick = () => { $("apariencia").hidden = true; $("principal").hidden = false; };
+$("volumen").oninput = () => { guardar("volumen", +$("volumen").value); $("rotuloVol").textContent = "Volumen del pitido: " + $("volumen").value + " %"; };
+$("volumen").onchange = $("probar2").onclick = () => { prepararAudio(); pitar(); };
+aplicarEstilo();
 </script>
 </body>
 </html>
