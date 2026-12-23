@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Metros">
+<meta name="theme-color" content="#1F252D">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Contador de metros</title>
+<style>
+ body{margin:0;background:#1F252D;color:#E4E7EB;font-family:-apple-system,system-ui,sans-serif;text-align:center;
+  padding:calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
+ main{max-width:480px;margin:auto}
+ button{background:#3B4552;color:#E4E7EB;border:0;border-radius:8px;font:600 18px system-ui;padding:12px 4px;touch-action:manipulation}
+ button:disabled{background:#2A313A;color:#737C88}
+ button.activo{background:#4F7C68;color:#E4E7EB}
+ .fila{display:flex;gap:8px;margin:8px 0}.fila>button{flex:1}
+ .rejilla{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0}
+ .ancho{width:100%;margin:4px 0}
+ #estado{font-size:19px;min-height:24px;margin:6px 0}
+ #numero{font-size:96px;line-height:1.1;font-variant-numeric:tabular-nums}
+ #velocidad{font-size:64px;color:#9DC3D9}
+ .rotulo{font-size:15px;color:#A9B1BC;margin-top:8px}
+ input[type=number]{width:100%;box-sizing:border-box;background:none;color:#E4E7EB;border:0;border-bottom:2px solid #59636F;border-radius:0;text-align:center;font-size:30px}
+ input:disabled{color:#737C88}
+ #boton{width:100%;font-size:36px;padding:44px 0;margin-top:16px}
+ [hidden]{display:none!important}
+ #ajustes{text-align:left}
+ .serie{display:flex;align-items:center;gap:10px;font-size:19px;margin:8px 0}
+ .serie label{flex:2}.serie input[type=number]{flex:1;font-size:20px}
+ input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
+</style>
+</head>
+<body>
+<main id="principal">
+ <div class="fila"><button id="tabGps">GPS</button><button id="tabManual">MANUAL</button></div>
+ <div id="estado"></div>
+ <div id="numero">--</div>
+ <div id="panelGps"><div class="rotulo">Velocidad GPS</div><div id="velocidad">-- km/h</div></div>
+ <div id="panelManual" hidden>
+  <div class="rotulo">Velocidad (km/h): pon la MÍNIMA que vayas a llevar</div>
+  <input type="number" inputmode="numeric" id="vmanual" placeholder="km/h">
+  <div id="tiempo"></div>
+ </div>
+ <div class="rotulo">Serie</div>
+ <div class="rejilla" id="series"></div>
+ <button class="ancho" id="elegir">Elegir series</button>
+ <label id="filaDoble"><input type="checkbox" id="doble"> Doble composición</label>
+ <div class="rotulo">Longitud del tren (m)</div>
+ <input type="number" inputmode="numeric" id="longitud">
+ <div class="rotulo">Margen de seguridad (m)</div>
+ <input type="number" inputmode="numeric" id="margen">
+ <button id="boton">INICIAR</button>
+ <button class="ancho" id="probar">Probar sonido</button>
+ <div class="rotulo" id="aviso"></div>
+</main>
+<main id="ajustes" hidden>
+ <p>Marca las series que quieres ver. Puedes corregir su longitud en metros.</p>
+ <div id="lista"></div>
+ <button class="ancho" id="volver">VOLVER</button>
+</main>
+<script>
+const SERIES = {
+ "Alta velocidad": {100:201,102:201,103:201,104:107,106:202,112:201,114:108,120:107,121:107,130:185,730:186},
+ "Cercanías": {446:76,447:76,450:160,451:160,462:45,463:66,464:81,465:99}
+};
+const POR_DEFECTO = ["130","112","106","121"], MAX_SIN_SENAL = 3;
+const $ = id => document.getElementById(id);
+const leer = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const fabrica = {}; Object.values(SERIES).forEach(g => Object.assign(fabrica, g));
+const visible = c => leer("ver_" + c, POR_DEFECTO.includes(c));
+const largo = c => leer("long_" + c, fabrica[c]);
+const entero = id => parseInt($(id).value, 10) || 0;
+const ahora = () => Date.now() / 1000;
+
+let cuenta = null, manual = false, mercancias = false, serie = null;
+let v = 0, ultimoFix = -100, mensajeHasta = 0;
+
+// Cuenta la distancia integrando la velocidad (m/s) en el tiempo (s)
+function nuevaCuenta(objetivo, t0, v0) { return { objetivo, t: t0, v: v0, recorrido: 0 }; }
+function muestra(c, t, vel) {
+  if (t <= c.t) return;
+  c.recorrido += (c.v + vel) / 2 * (t - c.t); c.t = t; c.v = vel;
+}
+const restante = (c, t) => Math.max(0, c.objetivo - c.recorrido - c.v * Math.max(0, t - c.t));
+
+// ---- Sonido ----
+let audio = null;
+function prepararAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback"; // suena aunque esté en silencio
+    if (!audio || audio.state === "closed") audio = new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+  } catch (e) {}
+}
+function tono(frecuencia, dur, retraso = 0) {
+  if (!audio) return;
+  audio.resume();
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + retraso;
+  o.frequency.value = frecuencia;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.5, t + 0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
+}
+
+// ---- Pantalla encendida ----
+let bloqueo = null;
+async function mantenerPantalla() {
+  try {
+    if (!navigator.wakeLock) throw 0;
+    if (!bloqueo || bloqueo.released) bloqueo = await navigator.wakeLock.request("screen");
+    $("aviso").textContent = "";
+  } catch (e) { $("aviso").textContent = "⚠️ La pantalla puede apagarse: desactiva el bloqueo automático."; }
+}
+
+// ---- Series ----
+function pintarSeries() {
+  $("series").innerHTML = "";
+  Object.keys(fabrica).filter(visible).forEach(c => {
+    const b = document.createElement("button");
+    b.textContent = c; b.dataset.c = c;
+    b.onclick = () => { serie = c; mercancias = false; aplicarSerie(); };
+    $("series").appendChild(b);
+  });
+  if (leer("ver_mercancias", true)) {
+    const m = document.createElement("button");
+    m.textContent = "Merc."; m.id = "mercancias"; m.onclick = elegirMercancias;
+    $("series").appendChild(m);
+  } else mercancias = false;
+  if (serie && !visible(serie)) serie = null;
+  aplicarSerie();
+}
+function elegirMercancias() {
+  serie = null; mercancias = true; marcar(); $("longitud").value = ""; $("longitud").focus();
+}
+function aplicarSerie() {
+  if (serie) $("longitud").value = largo(serie) * ($("doble").checked ? 2 : 1);
+  marcar();
+}
+function marcar() {
+  [...$("series").children].forEach(b => b.classList.toggle("activo", b.dataset.c === serie));
+  if ($("mercancias")) $("mercancias").classList.toggle("activo", mercancias);
+  $("filaDoble").hidden = mercancias;
+}
+function pintarAjustes() {
+  $("lista").innerHTML = "";
+  for (const [grupo, series] of Object.entries(SERIES)) {
+    $("lista").insertAdjacentHTML("beforeend", "<h3>" + grupo + "</h3>");
+    for (const c of Object.keys(series)) {
+      const d = document.createElement("div"); d.className = "serie";
+      d.innerHTML = '<label><input type="checkbox"> Serie ' + c + '</label><input type="number" inputmode="numeric">';
+      const [casilla, metros] = d.querySelectorAll("input");
+      casilla.checked = visible(c); metros.value = largo(c);
+      casilla.onchange = () => guardar("ver_" + c, casilla.checked);
+      metros.oninput = () => { const m = parseInt(metros.value, 10); guardar("long_" + c, m > 0 ? m : fabrica[c]); };
+      $("lista").appendChild(d);
+    }
+  }
+  $("lista").insertAdjacentHTML("beforeend",
+    '<h3>Mercancías</h3><div class="serie"><label><input type="checkbox" id="verMerc"> Mercancías (metros a mano)</label></div>');
+  $("verMerc").checked = leer("ver_mercancias", true);
+  $("verMerc").onchange = () => guardar("ver_mercancias", $("verMerc").checked);
+}
+
+// ---- Cuenta ----
+function bloquear(si) {
+  document.querySelectorAll("#principal button:not(#boton), #principal input").forEach(e => e.disabled = si);
+}
+function cambiarModo(m) {
+  manual = m; mensajeHasta = 0;
+  $("panelGps").hidden = m; $("panelManual").hidden = !m;
+  $("tabGps").classList.toggle("activo", !m); $("tabManual").classList.toggle("activo", m);
+  $("numero").textContent = "--"; $("numero").style.color = "";
+}
+function aviso(texto) { $("estado").textContent = texto; mensajeHasta = ahora() + 4; }
+function iniciar() {
+  const l = entero("longitud"), m = entero("margen"), kmh = entero("vmanual");
+  if (l <= 0) return aviso("Escribe los metros del tren");
+  if (manual && kmh <= 0) return aviso("Escribe la velocidad");
+  guardar("margen", m); if (!mercancias) guardar("longitud", l);
+  cuenta = nuevaCuenta(l + m, ahora(), manual ? kmh / 3.6 : v);
+  $("numero").style.color = manual ? "#E5B57C" : "";
+  $("estado").textContent = manual ? "Contando SIN GPS…" : "Contando…";
+  $("boton").textContent = "CANCELAR";
+  bloquear(true);
+}
+function parar(texto) {
+  cuenta = null; aviso(texto); $("boton").textContent = "INICIAR"; bloquear(false);
+}
+function anular(texto) { parar(texto); $("numero").textContent = "--"; }
+
+setInterval(() => {
+  const t = ahora(), hayGps = t - ultimoFix <= MAX_SIN_SENAL;
+  if (!hayGps) $("velocidad").textContent = "-- km/h";
+  if (!cuenta) {
+    $("boton").disabled = !(manual || hayGps);
+    if (t >= mensajeHasta) $("estado").textContent =
+      manual ? "MANUAL: velocidad constante" : hayGps ? "GPS listo" : "Buscando señal GPS…";
+    const kmh = entero("vmanual"), l = entero("longitud");
+    $("tiempo").textContent = kmh > 0 && l > 0 ? "Pitará en " + Math.ceil((l + entero("margen")) * 3.6 / kmh) + " s" : "";
+  } else if (!manual && !hayGps) {
+    anular("SEÑAL PERDIDA: cuenta NO válida");
+    tono(330, 0.6); tono(260, 0.8, 0.7);
+  } else {
+    const falta = restante(cuenta, t);
+    $("numero").textContent = Math.ceil(falta);
+    if (manual) $("tiempo").textContent = "Quedan " + Math.ceil(falta / cuenta.v) + " s";
+    if (falta <= 0) {
+      parar("LIBRADO"); $("numero").style.color = "#9FCB9F";
+      tono(880, 0.5); // un solo pitido suave
+    }
+  }
+}, 50);
+
+function posicion(p) {
+  const vel = p.coords.speed;
+  // Descarta datos sin velocidad o poco precisos
+  if (vel === null || !(vel >= 0) || p.coords.accuracy > 25) return;
+  let t = p.timestamp / 1000;
+  if (Math.abs(ahora() - t) > 10) t = ahora();
+  v = vel < 0.5 ? 0 : vel; ultimoFix = t;
+  if (cuenta && !manual) muestra(cuenta, t, v);
+  $("velocidad").textContent = Math.floor(v * 3.6) + " km/h";
+}
+let vigia = null;
+function escucharGps() {
+  if (vigia !== null) navigator.geolocation.clearWatch(vigia);
+  vigia = navigator.geolocation.watchPosition(posicion, e => {
+    if (e.code === 1) aviso("Permite la ubicación precisa en Ajustes");
+  }, { enableHighAccuracy: true, maximumAge: 0 });
+}
+
+$("boton").onclick = () => { prepararAudio(); mantenerPantalla(); cuenta ? anular("Cuenta cancelada") : iniciar(); };
+$("probar").onclick = () => { prepararAudio(); tono(880, 0.5); };
+$("tabGps").onclick = () => cambiarModo(false);
+$("tabManual").onclick = () => cambiarModo(true);
+$("doble").onchange = aplicarSerie;
+$("longitud").oninput = () => { serie = null; marcar(); };
+$("elegir").onclick = () => { pintarAjustes(); $("principal").hidden = true; $("ajustes").hidden = false; scrollTo(0, 0); };
+$("volver").onclick = () => { $("ajustes").hidden = true; $("principal").hidden = false; pintarSeries(); };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { if (cuenta) anular("Cuenta anulada: saliste de la app"); ultimoFix = -100; }
+  else { mantenerPantalla(); escucharGps(); }
+});
+
+$("longitud").value = leer("longitud", 200);
+$("margen").value = leer("margen", 20);
+cambiarModo(false); pintarSeries(); escucharGps(); mantenerPantalla();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
