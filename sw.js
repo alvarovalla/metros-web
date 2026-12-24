@@ -1,5 +1,5 @@
 // Permite abrir la app sin cobertura; las novedades se ven en la siguiente apertura
-const CACHE = "metros-v4", FICHEROS = ["./", "index.html", "manifest.json", "icon.png"];
+const CACHE = "metros-v6", FICHEROS = ["./", "index.html", "manifest.json", "icon.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHEROS))));
 self.addEventListener("fetch", e => {
   e.respondWith(caches.open(CACHE).then(async c => {

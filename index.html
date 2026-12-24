@@ -38,29 +38,96 @@
  #volumen{width:100%}
  #nuevoNombre{flex:2;min-width:0;background:none;color:var(--texto);border:0;border-bottom:2px solid var(--gris);font-size:20px}
  .serie>button{padding:6px 14px}
+
+ /* ---- Pantalla principal ---- */
+ .ico{width:22px;height:22px;flex:none;fill:none;stroke:var(--vel);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ header{display:flex;align-items:center;gap:10px}
+ header h1{flex:1;margin:0;font-size:22px;border-left:2px solid var(--gris);padding:6px 0 6px 10px;text-align:left;white-space:nowrap}
+ .logo{width:64px;flex:none;fill:none;stroke:var(--vel);stroke-width:2.2;stroke-linejoin:round}
+ #engranaje{flex:none;width:46px;height:46px;padding:0;border:1px solid var(--gris);border-radius:12px;background:none;font-size:26px}
+ .modos{display:flex;margin-top:12px;border:1px solid var(--gris);border-radius:30px;background:var(--boton);overflow:hidden}
+ .modos button{flex:1;display:flex;justify-content:center;align-items:center;gap:10px;background:none;border-radius:30px;font-size:21px}
+ .modos button.activo{background:var(--activo)}
+ .modos .activo .ico{stroke:var(--texto)}
+ .medidor{position:relative;margin:4px -16px 0}
+ .medidor svg{display:block;width:100%;fill:none;stroke-linecap:round}
+ .via{stroke:var(--vel);stroke-width:2;opacity:.6}
+ .pista{stroke:var(--gris);stroke-width:13;opacity:.55}
+ .arco{stroke:var(--vel);stroke-width:13;stroke-dasharray:100 100}
+ .railes{stroke:var(--gris);stroke-width:4}
+ .centro{position:absolute;left:22%;right:22%;top:26%;display:flex;flex-direction:column;align-items:center}
+ .centro #estado{font-size:13px;line-height:1.2;min-height:32px;margin:0;display:flex;align-items:flex-end}
+ .cifra{font-weight:700;white-space:nowrap}
+ #numero{font-size:clamp(60px,19vw,88px);line-height:1}
+ .cifra small{font-size:36px;margin-left:4px}
+ .tarjeta{border:1px solid var(--gris);border-radius:16px;background:var(--boton);padding:10px;margin:8px 0;box-sizing:border-box}
+ .tarjetas{display:grid;grid-template-columns:1fr 1.1fr;gap:8px}
+ .tarjetas .tarjeta{margin:0;min-width:0}
+ .tarjetas.anchas{grid-template-columns:1fr}
+ h2,h3{display:flex;align-items:center;justify-content:center;gap:6px}
+ .tarjeta h2{font-size:15px;margin:0 0 8px;font-weight:600}
+ #elegir{cursor:pointer}
+ .tarjetas .rejilla{grid-template-columns:repeat(3,1fr);gap:5px;margin:0}
+ .tarjetas.anchas .rejilla{grid-template-columns:repeat(4,1fr)}
+ .rejilla button{background:var(--fondo);border:1px solid var(--gris);font-size:16px;padding:10px 0;min-width:0}
+ .rejilla button.activo{background:var(--activo);border-color:var(--vel)}
+ .caja{display:flex;align-items:center;gap:4px;border:1px solid var(--gris);border-radius:12px;background:var(--fondo);padding:4px 6px}
+ .caja input[type=number]{flex:1;width:0;min-width:0;border:0;font-size:28px;font-weight:700;padding:0;-moz-appearance:textfield;appearance:textfield}
+ .caja input::-webkit-inner-spin-button{-webkit-appearance:none}
+ .caja span{font-size:13px}
+ .pasos{display:flex;flex-direction:column;gap:4px}
+ .pasos button{padding:5px 8px;font-size:14px;background:var(--boton)}
+ #velocidad{font-size:30px;font-weight:700;padding:6px 0}
+ .tira{display:grid;grid-template-columns:1.1fr 1fr 1fr;align-items:center;padding:8px 4px}
+ .tira>*+*{border-left:1px solid var(--gris)}
+ .tira h3{font-size:11px;font-weight:400;margin:0;line-height:1.2}
+ .tira h3 .ico{width:18px;height:18px}
+ #filaDoble{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;text-align:left}
+ #filaDoble[hidden]{display:flex!important;visibility:hidden}
+ .dato{display:flex;justify-content:center;align-items:baseline;gap:2px;font-size:18px}
+ .dato input[type=number]{width:3.2em;border:0;font-size:28px;font-weight:700;padding:0}
+ #boton{background:var(--activo);border:1px solid var(--vel);border-radius:36px;font-size:32px;padding:20px 0;margin:4px 0 8px}
+ #boton:disabled{background:var(--apagado);border-color:var(--gris)}
+ .info{display:flex;justify-content:center;align-items:center;gap:8px;border:1px solid var(--gris);border-radius:28px;background:var(--boton);padding:10px;font-size:17px}
 </style>
 </head>
 <body>
 <main id="principal">
- <div class="fila"><button id="tabGps">GPS</button><button id="tabManual">MANUAL</button><button id="engranaje" aria-label="Ajustes">⚙</button></div>
- <div id="estado"></div>
- <div id="numero">--</div>
- <div id="panelGps"><div class="rotulo">Velocidad GPS</div><div id="velocidad">-- km/h</div></div>
- <div id="panelManual" hidden>
-  <div class="rotulo">Velocidad (km/h): pon la MÍNIMA que vayas a llevar</div>
-  <input type="number" inputmode="numeric" id="vmanual" placeholder="km/h">
-  <div id="tiempo"></div>
+ <header>
+  <svg class="logo" viewBox="0 0 70 30"><path d="M2 27C20 16 36 5 50 4c10 0 15 8 19 16C46 17 24 21 2 27ZM34 12c10-2 19 0 28 6"/></svg>
+  <h1>Contador de metros</h1>
+  <button id="engranaje" aria-label="Ajustes">⚙</button>
+ </header>
+ <div class="modos"><button id="tabGps"><svg class="ico" viewBox="0 0 24 24"><path d="M12 22s-7-7.2-7-12.5a7 7 0 0 1 14 0C19 14.800 12 22 12 22ZM12 7a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 0-5Z"/></svg>GPS</button><button id="tabManual"><svg class="ico" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-4M12 5v2M5.500 9l1.700 1M18.500 9l-1.700 1"/></svg>Manual</button></div>
+ <div class="medidor">
+  <svg viewBox="0 0 360 230">
+   <path class="via" d="M0 190Q45 165 92 155M0 215Q45 188 95 174M268 110Q320 90 360 60M270 132Q320 120 360 100"/>
+   <path class="pista" d="M112 204A105 105 0 1 1 248 204" pathLength="100"/>
+   <path class="arco" id="arco" d="M112 204A105 105 0 1 1 248 204" pathLength="100"/>
+   <path class="railes" d="M160 215l14-30M200 215l-14-30M172 190h16M168 200h24M163 210h34"/>
+  </svg>
+  <div class="centro"><div id="estado"></div><div class="cifra"><span id="numero">--</span><small>m</small></div></div>
  </div>
- <div class="rotulo">Serie</div>
- <div class="rejilla" id="series"></div>
- <button class="ancho" id="elegir">Elegir series</button>
- <label id="filaDoble"><input type="checkbox" id="doble"> Doble composición</label>
- <div class="rotulo">Longitud del tren (m)</div>
- <input type="number" inputmode="numeric" id="longitud">
- <div class="rotulo">Margen de seguridad (m)</div>
- <input type="number" inputmode="numeric" id="margen">
- <button id="boton">INICIAR</button>
- <button class="ancho" id="probar">Probar sonido</button>
+ <div class="tarjetas" id="tarjetas">
+  <section class="tarjeta">
+   <div id="panelGps"><h2><svg class="ico" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-4M12 5v2M5.500 9l1.700 1M18.500 9l-1.700 1"/></svg>Velocidad GPS</h2><div id="velocidad">-- km/h</div></div>
+   <div id="panelManual" hidden><h2><svg class="ico" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-4M12 5v2M5.500 9l1.700 1M18.500 9l-1.700 1"/></svg>Velocidad mínima</h2>
+    <div class="caja"><input type="number" inputmode="numeric" id="vmanual" value="30"><span>km/h</span>
+     <div class="pasos"><button id="mas" aria-label="Subir 5">▲</button><button id="menos" aria-label="Bajar 5">▼</button></div></div>
+   </div>
+  </section>
+  <section class="tarjeta">
+   <h2 id="elegir"><svg class="ico" viewBox="0 0 24 24"><path d="M7 3h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM5 11h14M9 15h.01M15 15h.01M8 18l-2 3M16 18l2 3"/></svg>Serie ›</h2>
+   <div class="rejilla" id="series"></div>
+  </section>
+ </div>
+ <div class="tarjeta tira">
+  <label id="filaDoble"><input type="checkbox" id="doble"><span>Doble composición</span></label>
+  <div><h3><svg class="ico" viewBox="0 0 24 24"><path d="M3 7h18v9H3ZM9 7v9M15 7v9M2 19h20"/></svg>Longitud del tren</h3><div class="dato"><input type="number" inputmode="numeric" id="longitud">m</div></div>
+  <div><h3><svg class="ico" viewBox="0 0 24 24"><path d="M3 9h13l-3-3M21 15H8l3 3"/></svg>Margen de seguridad</h3><div class="dato"><input type="number" inputmode="numeric" id="margen">m</div></div>
+ </div>
+ <button id="boton">▶ INICIAR</button>
+ <div class="info"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18ZM12 11v6M12 7.500h.01"/></svg><span id="tiempo"></span></div>
  <div class="rotulo" id="aviso"></div>
 </main>
 <main id="ajustes" hidden>
@@ -84,7 +151,7 @@ const SERIES = {
  "Cercanías": [["446",76],["447",76],["450",160],["451",160],["452",100],["453C",98],["453L",192],["462",45],["463",66],["464",81],["465",99]],
  "Ancho métrico (FEVE)": [["2400",32],["2700",35],["2900",18],["3300",35],["3500",36],["3600",35],["3800",36]]
 };
-const POR_DEFECTO = ["130","112","106","121"], MAX_SIN_SENAL = 3;
+const POR_DEFECTO = ["130","112","106","121"], MAX_SIN_SENAL = 5, SENAL_FRESCA = 2;
 const $ = id => document.getElementById(id);
 const leer = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -167,6 +234,8 @@ function marcar() {
   [...$("series").children].forEach(b => b.classList.toggle("activo", b.dataset.c === serie));
   if ($("mercancias")) $("mercancias").classList.toggle("activo", mercancias);
   $("filaDoble").hidden = mercancias;
+  // Con muchas series la tarjeta ocupa todo el ancho
+  $("tarjetas").classList.toggle("anchas", $("series").children.length > 6);
 }
 function pintarAjustes() {
   $("lista").innerHTML = "";
@@ -214,7 +283,7 @@ function cambiarModo(m) {
   manual = m; mensajeHasta = 0;
   $("panelGps").hidden = m; $("panelManual").hidden = !m;
   $("tabGps").classList.toggle("activo", !m); $("tabManual").classList.toggle("activo", m);
-  $("numero").textContent = "--"; $("numero").style.color = "";
+  $("numero").style.color = "";
 }
 function aviso(texto) { $("estado").textContent = texto; mensajeHasta = ahora() + 4; }
 function iniciar() {
@@ -225,32 +294,46 @@ function iniciar() {
   cuenta = nuevaCuenta(l + m, ahora(), manual ? kmh / 3.6 : v);
   $("numero").style.color = manual ? "var(--manual)" : "";
   $("estado").textContent = manual ? "Contando SIN GPS…" : "Contando…";
-  $("boton").textContent = "CANCELAR";
+  $("boton").textContent = "■ CANCELAR"; total = l + m; huboCorte = false;
   bloquear(true);
 }
 function parar(texto) {
-  cuenta = null; aviso(texto); $("boton").textContent = "INICIAR"; bloquear(false);
+  cuenta = null; aviso(texto); $("boton").textContent = "▶ INICIAR"; bloquear(false);
 }
 function anular(texto) { parar(texto); $("numero").textContent = "--"; }
+
+let total = 1, huboCorte = false;
+// Parte azul del arco: lo que falta por librar
+function arco(f) { $("arco").style.strokeDasharray = Math.max(0.01, f * 100) + " 100"; }
 
 setInterval(() => {
   const t = ahora(), hayGps = t - ultimoFix <= MAX_SIN_SENAL;
   if (!hayGps) $("velocidad").textContent = "-- km/h";
   if (!cuenta) {
-    $("boton").disabled = !(manual || hayGps);
+    $("boton").disabled = !(manual || t - ultimoFix <= SENAL_FRESCA);
     if (t >= mensajeHasta) $("estado").textContent =
-      manual ? "MANUAL: velocidad constante" : hayGps ? "GPS listo" : "Buscando señal GPS…";
-    const kmh = entero("vmanual"), l = entero("longitud");
-    $("tiempo").textContent = kmh > 0 && l > 0 ? "Pitará en " + Math.ceil((l + entero("margen")) * 3.6 / kmh) + " s" : "";
+      manual ? "Velocidad constante" : hayGps ? "GPS listo" : "Buscando señal GPS…";
+    const l = entero("longitud"), m = entero("margen"), kmh = manual ? entero("vmanual") : v * 3.6;
+    if (t >= mensajeHasta) {
+      $("numero").textContent = l > 0 ? l + m : "--"; $("numero").style.color = ""; arco(1);
+    }
+    $("tiempo").innerHTML = kmh > 1 && l > 0 ? "Pitará en <b>" + Math.ceil((l + m) * 3.6 / kmh) + " s</b>" : "Pitará al librar el tren";
   } else if (!manual && !hayGps) {
     anular("SEÑAL PERDIDA: cuenta NO válida");
     tono(330, 0.6); tono(260, 0.8, 0.7);
   } else {
     const falta = restante(cuenta, t);
-    $("numero").textContent = Math.ceil(falta);
-    if (manual) $("tiempo").textContent = "Quedan " + Math.ceil(falta / cuenta.v) + " s";
+    if (!manual) {
+      // Corte corto: sigue con la última velocidad buena y lo avisa
+      const sinSenal = t - ultimoFix > SENAL_FRESCA;
+      if (sinSenal) huboCorte = true;
+      $("estado").textContent = sinSenal ? "SIN SEÑAL: estimando" : "Contando…";
+      $("numero").style.color = sinSenal ? "var(--manual)" : "";
+    }
+    $("numero").textContent = Math.ceil(falta); arco(falta / total);
+    $("tiempo").innerHTML = cuenta.v > 0 ? "Quedan <b>" + Math.ceil(falta / cuenta.v) + " s</b>" : "Tren parado";
     if (falta <= 0) {
-      parar("LIBRADO"); $("numero").style.color = "#9FCB9F";
+      parar(huboCorte ? "LIBRADO: hubo cortes de GPS" : "LIBRADO"); $("numero").style.color = "#9FCB9F";
       pitar(); // un solo pitido suave
     }
   }
@@ -275,7 +358,9 @@ function escucharGps() {
 }
 
 $("boton").onclick = () => { prepararAudio(); mantenerPantalla(); cuenta ? anular("Cuenta cancelada") : iniciar(); };
-$("probar").onclick = () => { prepararAudio(); pitar(); };
+function paso(d) { $("vmanual").value = Math.min(350, Math.max(5, entero("vmanual") + d)); }
+$("mas").onclick = () => paso(5);
+$("menos").onclick = () => paso(-5);
 $("tabGps").onclick = () => cambiarModo(false);
 $("tabManual").onclick = () => cambiarModo(true);
 $("doble").onchange = aplicarSerie;
@@ -296,7 +381,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 const TEMAS = [["Gris suave","1F252D E4E7EB 3B4552 4F7C68 2A313A 737C88 9DC3D9 E5B57C"],
  ["Negro noche","000000 C9CED4 22272E 2F5D4B 14171B 5A626C 7FA8C0 C99A62"],
  ["Claro (día)","F2F4F7 1F252D D5DBE3 9FD1B8 E6E9ED 9AA3AD 1F6F99 A55A12"],
- ["Azul","12233A E6EEF8 24436B 2E7D8C 1A3050 6C83A3 8FD0F0 F0BE80"]];
+ ["Azul","12233A E6EEF8 24436B 2E7D8C 1A3050 6C83A3 8FD0F0 F0BE80"],
+ ["Azul tren","0F1826 FFFFFF 172235 2C63B8 131C2B 8C99AD 7DB7F5 F2B66D"]];
+const DEFECTO = k => k === "tema" ? 4 : 0;
 const LETRAS = [["Normal","-apple-system,system-ui,sans-serif"],["Estrecha","'Avenir Next Condensed','Roboto Condensed',sans-serif"],
  ["Con remates","Georgia,serif"],["Máquina","ui-monospace,Menlo,monospace"]];
 const SONIDOS = [["Suave",880,0.5],["Agudo",1500,0.5],["Grave",440,0.6],["Largo",880,1.5]];
@@ -305,7 +392,7 @@ function pitar() {
   tono(s[1], s[2], 0, leer("volumen", 60) / 100);
 }
 function aplicarEstilo() {
-  const r = document.documentElement.style, v = TEMAS[leer("tema", 0)][1].split(" ");
+  const r = document.documentElement.style, v = TEMAS[leer("tema", 4)][1].split(" ");
   ["fondo","texto","boton","activo","apagado","gris","vel","manual"].forEach((n, i) => r.setProperty("--" + n, "#" + v[i]));
   r.setProperty("--letra", LETRAS[leer("letra", 0)][1]);
   document.querySelector('meta[name="theme-color"]').content = "#" + v[0];
@@ -316,7 +403,7 @@ function pintarApariencia() {
     $("opciones").insertAdjacentHTML("beforeend", "<h3>" + titulo + "</h3>");
     lista.forEach((o, i) => {
       const b = document.createElement("button");
-      b.className = "ancho" + (leer(clave, 0) === i ? " activo" : ""); b.textContent = o[0];
+      b.className = "ancho" + (leer(clave, DEFECTO(clave)) === i ? " activo" : ""); b.textContent = o[0];
       b.onclick = () => { guardar(clave, i); aplicarEstilo(); pintarApariencia(); if (clave === "sonido") { prepararAudio(); pitar(); } };
       $("opciones").appendChild(b);
     });
